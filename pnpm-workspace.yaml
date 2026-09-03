@@ -1,3 +1,6 @@
+packages:
+  - "cms"
+
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver

@@ -1,0 +1,3 @@
+module.exports=[768445,a=>a.a(async(b,c)=>{try{var d=a.i(763362),e=a.i(50776),f=a.i(557717),g=b([d]);[d]=g.then?(await g)():g;let i=async({params:a,searchParams:b})=>(0,f.generatePageMetadata)({config:d.default,params:a,searchParams:b});async function h({params:a}){return(0,e.NotFoundPage)({config:d.default,params:a})}a.s(["default",0,h,"generateMetadata",0,i]),c()}catch(a){c(a)}},!1),711888,function(a){a.n(a.i(768445))},94741,a=>{a.v(b=>Promise.all(["server/chunks/ssr/[root-of-the-server]__08tjed1._.js"].map(b=>a.l(b))).then(()=>b(338997)))}];
+
+//# sourceMappingURL=_1goh_l_._.js.map
