@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { CalendarDays, Clock3, User2 } from "lucide-react";
-import { articles, articleCategories, getArticle } from "@/content/articles";
+import { getArticleBySlug, getArticleCategories, getArticles } from "@/lib/cms/content";
 import { articleJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
@@ -11,13 +11,23 @@ import { formatFaDate, readingTime, toRFC3339 } from "@/lib/datetime";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export function generateStaticParams() {
+/**
+ * Prerendered at build for SEO, then revalidated in the background so an editor
+ * publishing in the admin updates the post without a redeploy.
+ */
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  const articles = await getArticles();
   return articles.map((a) => ({ slug: a.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const post = getArticle(slug);
+  const [post, categories] = await Promise.all([
+    getArticleBySlug(slug),
+    getArticleCategories(),
+  ]);
   if (!post) return {};
   return buildMetadata({
     title: post.title,
@@ -28,16 +38,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     publishedTime: toRFC3339(post.date),
     modifiedTime: toRFC3339(post.date),
     authors: [post.author],
-    section: articleCategories.find((c) => c.slug === post.categorySlug)?.name,
+    section: categories.find((c) => c.slug === post.categorySlug)?.name,
   });
 }
 
 export default async function ArticlePage({ params }: Props) {
   const { slug } = await params;
-  const post = getArticle(slug);
+  const [post, categories] = await Promise.all([
+    getArticleBySlug(slug),
+    getArticleCategories(),
+  ]);
   if (!post) notFound();
 
-  const cat = articleCategories.find((c) => c.slug === post.categorySlug);
+  const cat = categories.find((c) => c.slug === post.categorySlug);
 
   return (
     <>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MapPin, ArrowLeft } from "lucide-react";
-import { cities } from "@/content/cities";
+import { getCities } from "@/lib/cms/content";
 import { buildMetadata, breadcrumbJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Section, SectionHeading } from "@/components/section";
@@ -10,13 +10,16 @@ import { CTABanner } from "@/components/sections/cta-banner";
 import { MotionReveal } from "@/components/motion/motion-reveal";
 
 export const metadata: Metadata = buildMetadata({
-  title: "شهرهای تحت پوشش لوله بازکنی گیلان",
+  title: "شهرهای تحت پوشش لوله یار",
   description:
-    "لوله بازکنی و تخلیه چاه در رشت، لاهیجان، لنگرود، بندر انزلی، سیاهکل، آستانه اشرفیه، رودسر و فومن. اعزام شبانه‌روزی به تمام مناطق گیلان.",
+    "لوله بازکنی و تخلیه چاه در لاهیجان، لنگرود، سیاهکل، آستانه اشرفیه، رودسر و سایر شهرهای گیلان. اعزام شبانه‌روزی به تمام مناطق گیلان.",
   path: "/cities",
 });
 
-export default function CitiesPage() {
+export const revalidate = 3600;
+
+export default async function CitiesPage() {
+  const cities = await getCities();
   return (
     <>
       <JsonLd
@@ -42,7 +45,7 @@ export default function CitiesPage() {
                   <MapPin className="size-6" aria-hidden />
                 </span>
                 <h3 className="text-lg font-bold">لوله بازکنی {c.name}</h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">
+                <p className="text-base leading-relaxed text-muted-foreground">
                   {c.description}
                 </p>
                 <span className="mt-auto inline-flex items-center gap-1 text-sm font-bold text-accent">

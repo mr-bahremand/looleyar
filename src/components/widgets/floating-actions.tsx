@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { MessageCircle, Phone } from "lucide-react";
-import { site } from "@/lib/site";
+import { cn } from "@/lib/utils";
+import { CallButton } from "@/components/ui/call-button";
 
 export function FloatingActions() {
   const [show, setShow] = useState(false);
@@ -16,31 +15,18 @@ export function FloatingActions() {
   }, []);
 
   return (
-    <div className="fixed bottom-5 z-40 flex items-center gap-3 end-5">
-      <AnimatePresence>
-        {show && (
-          <motion.a
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 20 }}
-            href={site.whatsapp}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="گفتگو در واتس‌اپ"
-            className="grid size-12 place-items-center rounded-full bg-emerald-500 text-white shadow-lift transition hover:scale-105"
-          >
-            <MessageCircle className="size-6" aria-hidden />
-          </motion.a>
+    <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] end-[max(1.25rem,env(safe-area-inset-left))] z-40">
+      <div
+        className={cn(
+          "transition-all duration-300",
+          show ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 translate-y-5 pointer-events-none"
         )}
-      </AnimatePresence>
-
-      <a
-        href={`tel:${site.phoneTel}`}
-        aria-label={`تماس با ${site.name}`}
-        className="grid size-14 place-items-center rounded-full bg-cta text-white shadow-lift transition hover:scale-105 animate-pulse-ring"
       >
-        <Phone className="size-7" aria-hidden />
-      </a>
+        <CallButton
+          size="xl"
+          className="animate-pulse-ring hover:scale-105 hover:animate-none"
+        />
+      </div>
     </div>
   );
 }

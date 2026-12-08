@@ -3,72 +3,24 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search as SearchIcon, FileText, MapPin, Wrench } from "lucide-react";
-import { services } from "@/content/services";
-import { cities } from "@/content/cities";
-import { allLocalServices } from "@/content/composer";
-import { articles } from "@/content/articles";
 import { Section, SectionHeading } from "@/components/section";
+import type { SearchIndexEntry, SearchResult } from "@/lib/cms/search-index";
 
-type Result =
-  | { kind: "service"; title: string; href: string; desc: string }
-  | { kind: "city"; title: string; href: string; desc: string }
-  | { kind: "local"; title: string; href: string; desc: string }
-  | { kind: "article"; title: string; href: string; desc: string };
-
-export function SearchSection() {
+export function SearchSection({ entries }: { entries: SearchIndexEntry[] }) {
   const [query, setQuery] = useState("");
 
-  const results = useMemo<Result[]>(() => {
+  const results = useMemo<SearchResult[]>(() => {
     const q = query.trim();
     if (q.length < 2) return [];
     const norm = q.toLocaleLowerCase("fa");
 
-    const matches = (text: string) => text.toLocaleLowerCase("fa").includes(norm);
+    return entries
+      .filter((e) => e.searchable.toLocaleLowerCase("fa").includes(norm))
+      .slice(0, 30)
+      .map(({ kind, title, href, desc }) => ({ kind, title, href, desc }));
+  }, [entries, query]);
 
-    const serviceResults: Result[] = services
-      .filter((s) => matches(`${s.name} ${s.shortName}`))
-      .map((s) => ({
-        kind: "service",
-        title: s.name,
-        href: `/services/${s.slug}/`,
-        desc: s.description,
-      }));
-
-    const cityResults: Result[] = cities
-      .filter((c) => matches(`لوله بازکنی ${c.name}`))
-      .map((c) => ({
-        kind: "city",
-        title: `لوله بازکنی ${c.name}`,
-        href: `/${c.slug}/`,
-        desc: c.description,
-      }));
-
-    const localResults: Result[] = allLocalServices()
-      .filter((ls) => matches(`${ls.service.name} ${ls.city.name}`))
-      .slice(0, 20)
-      .map((ls) => ({
-        kind: "local",
-        title: `${ls.service.name} ${ls.city.name}`,
-        href: `${ls.path}/`,
-        desc: ls.metaDescription,
-      }));
-
-    const articleResults: Result[] = articles
-      .filter((a) => matches(`${a.title} ${a.excerpt}`))
-      .map((a) => ({
-        kind: "article",
-        title: a.title,
-        href: `/blog/${a.slug}/`,
-        desc: a.excerpt,
-      }));
-
-    return [...serviceResults, ...cityResults, ...localResults, ...articleResults].slice(
-      0,
-      30
-    );
-  }, [query]);
-
-  const iconFor = (kind: Result["kind"]) => {
+  const iconFor = (kind: SearchResult["kind"]) => {
     if (kind === "article") return <FileText className="size-5 text-accent" aria-hidden />;
     if (kind === "city") return <MapPin className="size-5 text-accent" aria-hidden />;
     return <Wrench className="size-5 text-accent" aria-hidden />;
@@ -91,14 +43,15 @@ export function SearchSection() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="مثلاً: لوله بازکنی رشت یا تخلیه چاه"
-            className="w-full rounded-full border border-border bg-card py-4 pe-12 ps-5 text-sm shadow-soft outline-none transition focus:border-accent"
+            placeholder="مثلاً: لوله بازکنی لاهیجان یا تخلیه چاه"
+            className="w-full rounded-full border border-border bg-card py-4 pe-12 ps-5 text-base shadow-soft outline-none transition focus:border-accent"
             aria-label="جستجو در سایت"
+            autoComplete="off"
           />
         </div>
 
         {query.trim().length >= 2 && results.length === 0 && (
-          <p className="mt-8 rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+          <p className="mt-8 rounded-2xl border border-border bg-card p-6 text-center text-base text-muted-foreground">
             نتیجه‌ای برای «{query}» پیدا نشد.
           </p>
         )}
@@ -115,8 +68,8 @@ export function SearchSection() {
                     {iconFor(r.kind)}
                   </span>
                   <span>
-                    <span className="block text-sm font-bold">{r.title}</span>
-                    <span className="mt-0.5 line-clamp-2 block text-sm text-muted-foreground">
+                    <span className="block text-base font-bold">{r.title}</span>
+                    <span className="mt-0.5 line-clamp-2 block text-base text-muted-foreground">
                       {r.desc}
                     </span>
                   </span>

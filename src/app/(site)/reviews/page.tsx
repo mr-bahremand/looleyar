@@ -1,38 +1,43 @@
 import type { Metadata } from "next";
-import { Star, MessageSquareQuote, Phone } from "lucide-react";
-import { reviews } from "@/content/reviews";
-import { cities } from "@/content/cities";
-import { site } from "@/lib/site";
+import { Star, MessageSquareQuote } from "lucide-react";
+import { getCities, getReviews, getReviewStats } from "@/lib/cms/content";
 import { formatFaDate } from "@/lib/datetime";
 import { toPersianDigits } from "@/lib/number";
-import { buildMetadata, breadcrumbJsonLd, reviewJsonLd } from "@/lib/seo";
+import { buildMetadata, breadcrumbJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Section, SectionHeading } from "@/components/section";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { CTABanner } from "@/components/sections/cta-banner";
 import { MotionReveal } from "@/components/motion/motion-reveal";
+import { CallButton } from "@/components/ui/call-button";
 
 export const metadata: Metadata = buildMetadata({
-  title: "نظرات مشتریان لوله بازکنی گیلان",
+  title: "نظرات مشتریان لوله یار",
   description:
     "نظرات واقعی مشتریان درباره خدمات لوله بازکنی، تخلیه چاه و رفع گرفتگی فاضلاب در شهرهای گیلان را بخوانید. رضایت شما معیار کار ماست.",
   path: "/reviews",
 });
 
-export default function ReviewsPage() {
+export const revalidate = 3600;
+
+export default async function ReviewsPage() {
+  const [reviews, cities, stats] = await Promise.all([
+    getReviews(),
+    getCities(),
+    getReviewStats(),
+  ]);
+  const averageLabel = Number.isInteger(stats.average)
+    ? String(stats.average)
+    : stats.average.toFixed(1);
   return (
     <>
-      <JsonLd
-        data={reviewJsonLd(
-          reviews.map((r) => ({
-            name: r.name,
-            rating: r.rating,
-            reviewBody: r.text,
-            city: cities.find((c) => c.slug === r.citySlug)?.name,
-            datePublished: r.date,
-          }))
-        )}
-      />
+      {/*
+        No Review/AggregateRating structured data: Google treats reviews of a
+        business published on that business's own site as self-serving, and an
+        aggregate that does not match verified reviews risks a manual action.
+        The testimonials stay visible as plain content; re-add markup only with
+        verified, third-party review data.
+      */}
       <JsonLd
         data={breadcrumbJsonLd([{ name: "نظرات مشتریان", path: "/reviews" }])}
       />
@@ -49,15 +54,19 @@ export default function ReviewsPage() {
             {Array.from({ length: 5 }).map((_, i) => (
               <Star
                 key={i}
-                className="size-6 fill-amber-400 text-amber-400"
+                className={
+                  i < Math.round(stats.average)
+                    ? "size-6 fill-amber-400 text-amber-400"
+                    : "size-6 text-muted"
+                }
               />
             ))}
           </div>
           <p className="text-4xl font-black">
-            {toPersianDigits(site.rating)} از ۵
+            {toPersianDigits(averageLabel)} از ۵
           </p>
-          <p className="text-sm text-muted-foreground">
-            بر اساس {toPersianDigits(site.reviewCount)} نظر ثبت‌شده
+          <p className="text-base text-muted-foreground">
+            بر اساس {toPersianDigits(stats.count)} نظر منتشرشده
           </p>
         </div>
 
@@ -80,7 +89,7 @@ export default function ReviewsPage() {
                       />
                     ))}
                   </div>
-                  <blockquote className="text-sm leading-relaxed text-muted-foreground">
+                  <blockquote className="text-base leading-relaxed text-muted-foreground">
                     {r.text}
                   </blockquote>
                   <figcaption className="mt-auto flex items-center justify-between border-t border-border pt-3 text-sm">
@@ -99,16 +108,11 @@ export default function ReviewsPage() {
         <div className="mt-10 rounded-3xl border border-border bg-secondary/40 p-6 text-center">
           <MessageSquareQuote className="mx-auto mb-3 size-8 text-accent" aria-hidden />
           <h2 className="text-lg font-bold">تجربه خود را با ما در میان بگذارید</h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+          <p className="mx-auto mt-2 max-w-xl text-base leading-relaxed text-muted-foreground">
             نظر شما به انتخاب بهتر دیگر مشتریان کمک می‌کند. برای ثبت تجربه یا
             درخواست خدمات همین حالا با ما تماس بگیرید.
           </p>
-          <a
-            href={`tel:${site.phoneTel}`}
-            className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-cta px-6 text-white shadow-soft transition hover:bg-cta/90"
-          >
-            <Phone aria-hidden /> تماس با ما
-          </a>
+          <CallButton className="mt-4" />
         </div>
       </Section>
       <CTABanner />

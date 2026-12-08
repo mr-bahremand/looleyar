@@ -1,8 +1,5 @@
-import { MessageCircle, Phone } from "lucide-react";
-import { site } from "@/lib/site";
-import { toPersianDigits } from "@/lib/number";
-import { Button } from "@/components/ui/button";
 import { Container } from "@/components/section";
+import { CallButton } from "@/components/ui/call-button";
 
 export function CTABanner({
   title = "گرفتگی دارید؟ همین حالا با ما تماس بگیرید.",
@@ -22,31 +19,7 @@ export function CTABanner({
               <p className="mt-2 text-accent-foreground/85">{subtitle}</p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Button
-                asChild
-                size="lg"
-                className="bg-white text-primary hover:bg-white/90"
-              >
-                <a href={`tel:${site.phoneTel}`}>
-                  <Phone aria-hidden />
-                  <span className="inline-flex flex-col items-start leading-none">
-                    <span className="text-[10px] font-medium opacity-70">تماس فوری</span>
-                    <span dir="ltr" className="text-base font-black">
-                      {toPersianDigits(site.phone)}
-                    </span>
-                  </span>
-                </a>
-              </Button>
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className="border-white/40 bg-black/5 text-white backdrop-blur hover:bg-white/10"
-              >
-                <a href={site.whatsapp} target="_blank" rel="noopener noreferrer">
-                  <MessageCircle aria-hidden /> گفتگو در واتس‌اپ
-                </a>
-              </Button>
+              <CallButton variant="inverse" size="lg" className="w-full sm:w-auto" />
             </div>
           </div>
         </div>

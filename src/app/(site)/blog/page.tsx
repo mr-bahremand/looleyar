@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, Clock3 } from "lucide-react";
-import { articles, articleCategories } from "@/content/articles";
+import { getArticleCategories, getArticles } from "@/lib/cms/content";
 import { readingTime, formatFaDate } from "@/lib/datetime";
 import { buildMetadata, breadcrumbJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -13,11 +13,17 @@ import { MotionReveal } from "@/components/motion/motion-reveal";
 export const metadata: Metadata = buildMetadata({
   title: "مقالات آموزشی لوله بازکنی و نگهداری فاضلاب",
   description:
-    "مقالات تخصصی لوله بازکنی، تخلیه چاه، پیشگیری از گرفتگی فاضلاب و نکات کاربردی نگهداری تأسیسات خانه را در بلاگ لوله بازکنی گیلان بخوانید.",
+    "مقالات تخصصی لوله بازکنی، تخلیه چاه، پیشگیری از گرفتگی فاضلاب و نکات کاربردی نگهداری تأسیسات خانه را در بلاگ لوله یار بخوانید.",
   path: "/blog",
 });
 
-export default function BlogPage() {
+export const revalidate = 3600;
+
+export default async function BlogPage() {
+  const [articles, articleCategories] = await Promise.all([
+    getArticles(),
+    getArticleCategories(),
+  ]);
   return (
     <>
       <JsonLd
@@ -53,8 +59,8 @@ export default function BlogPage() {
             return (
               <MotionReveal key={a.slug} delay={i * 0.05}>
                 <article className="flex h-full flex-col rounded-3xl border border-border bg-card p-6 shadow-soft transition hover:-translate-y-1 hover:shadow-lift">
-                  <div className="mb-3 flex items-center gap-2 text-xs text-muted-foreground">
-                    <span className="rounded-full bg-accent/10 px-3 py-1 font-bold text-accent">
+                  <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span className="rounded-full bg-accent/10 px-3 py-1 font-medium text-accent">
                       {cat?.name ?? "مقالات"}
                     </span>
                     <span className="inline-flex items-center gap-1">
@@ -67,7 +73,7 @@ export default function BlogPage() {
                       {a.title}
                     </Link>
                   </h3>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
+                  <p className="text-base leading-relaxed text-muted-foreground">
                     {a.excerpt}
                   </p>
                   <div className="mt-auto flex items-center justify-between pt-4 text-xs text-muted-foreground">

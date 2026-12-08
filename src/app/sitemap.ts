@@ -1,15 +1,24 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/lib/site";
-import { cities } from "@/content/cities";
-import { services } from "@/content/services";
-import { allLocalServices } from "@/content/composer";
-import { articles } from "@/content/articles";
+import {
+  getAllLocalServices,
+  getArticleCategories,
+  getArticles,
+  getCities,
+  getServices,
+} from "@/lib/cms/content";
 
-export const dynamic = "force-static";
+/** Revalidated hourly so new CMS content reaches the sitemap without a redeploy. */
+export const revalidate = 3600;
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
-  const today = now.toISOString();
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [cities, services, articles, categories, localServices] = await Promise.all([
+    getCities(),
+    getServices(),
+    getArticles(),
+    getArticleCategories(),
+    getAllLocalServices(),
+  ]);
 
   const staticPaths = [
     "",
@@ -20,61 +29,52 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/faq",
     "/blog",
     "/contact",
-    "/search",
   ];
 
+  // No synthetic `lastModified`: an always-"now" timestamp is untrustworthy for
+  // crawlers. Only article dates are real content dates.
   const staticEntries = staticPaths.map((p) => ({
     url: `${site.url}${p === "" ? "" : p}/`,
-    lastModified: today,
     changeFrequency: "weekly" as const,
     priority: p === "" ? 1 : 0.8,
   }));
 
   const serviceEntries = services.map((s) => ({
     url: `${site.url}/services/${s.slug}/`,
-    lastModified: today,
     changeFrequency: "weekly" as const,
     priority: 0.8,
   }));
 
   const cityEntries = cities.map((c) => ({
     url: `${site.url}/${c.slug}/`,
-    lastModified: today,
     changeFrequency: "weekly" as const,
     priority: 0.9,
   }));
 
-  const localEntries = allLocalServices().map((ls) => ({
+  const localEntries = localServices.map((ls) => ({
     url: `${site.url}${ls.path}/`,
-    lastModified: today,
     changeFrequency: "weekly" as const,
     priority: 0.7,
   }));
 
   const articleEntries = articles.map((a) => ({
     url: `${site.url}/blog/${a.slug}/`,
-    lastModified: a.date,
+    ...(a.date ? { lastModified: a.date } : {}),
     changeFrequency: "monthly" as const,
     priority: 0.6,
   }));
 
-  const categoryEntries = [
-    "drain-cleaning",
-    "plumbing",
-    "sewage",
-    "bathroom",
-    "kitchen",
-    "tips",
-    "prices",
-    "equipment",
-  ].map((slug) => ({
-    url: `${site.url}/blog/category/${slug}/`,
-    lastModified: today,
-    changeFrequency: "monthly" as const,
-    priority: 0.5,
-  }));
+  // Only categories that actually contain an article are indexable.
+  const usedCategories = new Set(articles.map((a) => a.categorySlug));
+  const categoryEntries = categories
+    .filter((c) => usedCategories.has(c.slug))
+    .map((c) => ({
+      url: `${site.url}/blog/category/${c.slug}/`,
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    }));
 
-  return [
+  const allEntries = [
     ...staticEntries,
     ...serviceEntries,
     ...cityEntries,
@@ -82,4 +82,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...articleEntries,
     ...categoryEntries,
   ];
+
+  // Remove duplicates based on URL
+  const uniqueEntries = Array.from(
+    new Map(allEntries.map((entry) => [entry.url, entry])).values()
+  );
+
+  return uniqueEntries;
 }

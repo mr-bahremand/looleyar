@@ -15,7 +15,7 @@ export type City = {
   province: string;
   latitude: number;
   longitude: number;
-  neighborhoods: string[];
+  streets: string[];
   nearbySlugs: string[];
   populationLabel: string;
   intro: string;
@@ -76,4 +76,15 @@ export type Article = {
   tags: string[];
   cover?: string;
   featured?: boolean;
+};
+
+export type MenuLink = {
+  label: string;
+  href: string;
+};
+
+export type Menus = {
+  primary: MenuLink[];
+  services: MenuLink[];
+  footer: MenuLink[];
 };

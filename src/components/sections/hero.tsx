@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { BadgeCheck, Clock, Phone, ShieldCheck } from "lucide-react";
+import { BadgeCheck, Clock, ShieldCheck } from "lucide-react";
 import { site } from "@/lib/site";
-import { toPersianDigits } from "@/lib/number";
 import { Button } from "@/components/ui/button";
+import { CallButton } from "@/components/ui/call-button";
 import { Container } from "@/components/section";
 
 const trustItems = [
@@ -25,7 +25,7 @@ export function Hero() {
 
       <Container className="relative py-16 text-primary-foreground sm:py-24">
         <div className="max-w-2xl">
-          <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold backdrop-blur">
+          <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium backdrop-blur">
             <span className="size-2 animate-pulse rounded-full bg-emerald-400" aria-hidden />
             پاسخگویی شبانه‌روزی در استان گیلان
           </p>
@@ -35,28 +35,12 @@ export function Hero() {
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-primary-foreground/85 sm:text-lg">
             {site.name} با بیش از ۲۰ سال تجربه، دستگاه‌های پیشرفته و نیروی متخصص،
-            مشکل گرفتگی لوله و فاضلاب شما را در رشت، لاهیجان، لنگرود، بندر انزلی
-            و سراسر گیلان در کمترین زمان رفع می‌کند.
+            مشکل گرفتگی لوله و فاضلاب شما را در لاهیجان، لنگرود، سیاهکل، آستانه اشرفیه، رودسر
+            و کلیه نقاط شرق گیلان در کمترین زمان رفع می‌کند.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Button
-              asChild
-              size="lg"
-              className="bg-cta text-cta-foreground hover:bg-cta/90"
-            >
-              <a href={`tel:${site.phoneTel}`}>
-                <Phone aria-hidden />
-                <span className="inline-flex flex-col items-start leading-none">
-                  <span className="text-[10px] font-medium opacity-80">
-                    تماس فوری — بدون هزینه اضافه
-                  </span>
-                  <span dir="ltr" className="text-base font-black">
-                    {toPersianDigits(site.phone)}
-                  </span>
-                </span>
-              </a>
-            </Button>
+            <CallButton size="xl" />
             <Button
               asChild
               size="lg"

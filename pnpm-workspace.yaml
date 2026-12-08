@@ -1,6 +1,4 @@
-packages:
-  - "cms"
-
-ignoredBuiltDependencies:
+onlyBuiltDependencies:
+  - esbuild
   - sharp
   - unrs-resolver

@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { services } from "@/content/services";
-import { cities } from "@/content/cities";
+import { getCities, getServices } from "@/lib/cms/content";
 import { Section, SectionHeading } from "@/components/section";
 import { MotionReveal } from "@/components/motion/motion-reveal";
 import { ServiceIcon } from "@/components/ui/service-icon";
 
-export function ServicesGrid() {
+export async function ServicesGrid() {
+  const services = await getServices();
   return (
     <Section className="bg-secondary/40">
       <SectionHeading
@@ -24,7 +24,7 @@ export function ServicesGrid() {
                 <ServiceIcon name={s.icon} className="size-6" />
               </span>
               <h3 className="mb-2 text-lg font-bold">{s.name}</h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">
+              <p className="text-base leading-relaxed text-muted-foreground">
                 {s.description}
               </p>
             </Link>
@@ -35,16 +35,19 @@ export function ServicesGrid() {
   );
 }
 
-export function CitiesGrid() {
+export async function CitiesGrid() {
+  const cities = await getCities();
+  const excludedSlugs: string[] = [];
+  const displayCities = cities.filter((c) => !excludedSlugs.includes(c.slug));
   return (
     <Section>
       <SectionHeading
-        eyebrow="پوشش سراسری"
+        eyebrow="پوشش شرق گیلان"
         title="خدمات در شهرهای مختلف استان گیلان"
         subtitle="با انتخاب شهر خود، از لوله بازکنی محلی و آشنا به منطقه بهره‌مند شوید."
       />
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-        {cities.map((c, i) => (
+        {displayCities.map((c, i) => (
           <MotionReveal key={c.slug} delay={i * 0.04}>
             <Link
               href={`/${c.slug}/`}

@@ -4,25 +4,21 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Check,
-  Phone,
   Star,
 } from "lucide-react";
-import { getCity } from "@/content/cities";
-import { getService } from "@/content/services";
 import {
-  allLocalServices,
-  composeLocalService,
-  localServicePaths,
-} from "@/content/composer";
-import { reviews } from "@/content/reviews";
-import { site } from "@/lib/site";
+  findLocalService,
+  getAllLocalServices,
+  getCities,
+  getLocalServicePaths,
+  getReviews,
+} from "@/lib/cms/content";
 import { toPersianDigits } from "@/lib/number";
 import { formatFaDate } from "@/lib/datetime";
 import {
   breadcrumbJsonLd,
   buildMetadata,
   faqJsonLd,
-  localBusinessJsonLd,
   serviceJsonLd,
 } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -32,19 +28,18 @@ import { FAQSection } from "@/components/sections/faq-section";
 import { CTABanner } from "@/components/sections/cta-banner";
 import { ServiceIcon } from "@/components/ui/service-icon";
 import { MotionReveal } from "@/components/motion/motion-reveal";
+import { CallButton } from "@/components/ui/call-button";
 
 type Props = { params: Promise<{ city: string; service: string }> };
 
-export function generateStaticParams() {
-  return localServicePaths();
+export async function generateStaticParams() {
+  return getLocalServicePaths();
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { city, service } = await params;
-  const c = getCity(city);
-  const s = getService(service);
-  if (!c || !s) return {};
-  const ls = composeLocalService(c, s);
+  const ls = await findLocalService(city, service);
+  if (!ls) return {};
   return buildMetadata({
     title: ls.metaTitle,
     description: ls.metaDescription,
@@ -55,19 +50,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function LocalServicePage({ params }: Props) {
   const { city, service } = await params;
-  const c = getCity(city);
-  const s = getService(service);
-  if (!c || !s) notFound();
+  const ls = await findLocalService(city, service);
+  if (!ls) notFound();
 
-  const ls = composeLocalService(c, s);
+  const [allCities, reviews] = await Promise.all([getCities(), getReviews()]);
+  const c = ls.city;
+  const s = ls.service;
   const cityReviews = reviews.filter((r) => r.citySlug === c.slug).slice(0, 3);
-  const otherServices = allLocalServices().filter(
+  const otherServices = (await getAllLocalServices()).filter(
     (o) => o.city.slug === c.slug && o.service.slug !== s.slug
   );
+  const cityBySlug = new Map(allCities.map((entry) => [entry.slug, entry]));
+  const nearbyCities = c.nearbySlugs
+    .map((slug) => cityBySlug.get(slug))
+    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
 
   return (
     <>
-      <JsonLd data={localBusinessJsonLd()} />
       <JsonLd
         data={breadcrumbJsonLd([
           { name: "خدمات", path: "/services" },
@@ -89,6 +88,7 @@ export default async function LocalServicePage({ params }: Props) {
       <Breadcrumbs
         items={[
           { name: "خدمات", href: "/services/" },
+          { name: `لوله بازکنی ${c.name}`, href: `/${c.slug}/` },
           { name: `${s.name} ${c.name}` },
         ]}
       />
@@ -129,21 +129,8 @@ export default async function LocalServicePage({ params }: Props) {
                 <dd className="font-bold text-emerald-600">دارد</dd>
               </div>
             </dl>
-            <a
-              href={`tel:${site.phoneTel}`}
-              className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-cta text-white shadow-soft transition hover:bg-cta/90"
-            >
-              <Phone aria-hidden /> تماس فوری
-            </a>
-            <a
-              href={site.whatsapp}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border bg-white text-foreground shadow-soft transition hover:bg-secondary"
-            >
-              ثبت درخواست در واتس‌اپ
-            </a>
-          </aside>
+            <CallButton className="mt-5 w-full" />
+            </aside>
         </div>
       </Section>
 
@@ -157,8 +144,8 @@ export default async function LocalServicePage({ params }: Props) {
               <div className="flex h-full items-start gap-3 rounded-2xl border border-border bg-card p-4 shadow-soft">
                 <Check className="size-5 shrink-0 text-accent" aria-hidden />
                 <div>
-                  <p className="text-sm font-bold">{b.title}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  <p className="text-base font-bold">{b.title}</p>
+                  <p className="mt-1 text-base leading-relaxed text-muted-foreground">
                     {b.body}
                   </p>
                 </div>
@@ -187,7 +174,7 @@ export default async function LocalServicePage({ params }: Props) {
                     {formatFaDate(r.date)}
                   </span>
                 </div>
-                <p className="text-sm leading-relaxed text-muted-foreground">
+                <p className="text-base leading-relaxed text-muted-foreground">
                   {r.text}
                 </p>
               </div>
@@ -219,6 +206,34 @@ export default async function LocalServicePage({ params }: Props) {
       </Section>
 
       <FAQSection faqs={ls.faqs} title={`پرسش‌های متداول ${ls.h1}`} />
+
+      <Section className="pt-8">
+        <SectionHeading
+          eyebrow={`شهرهای همجوار برای ${s.name}`}
+          title={`${s.name} در شهرهای همجوار ${c.name}`}
+          subtitle={`ما همین خدمات را در شهرهای مجاور ${c.name} نیز ارائه می‌دهیم.`}
+        />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {nearbyCities.map((nc) => (
+            <Link
+              key={nc.slug}
+              href={`/${nc.slug}/${s.slug}/`}
+              className="flex h-full flex-col gap-3 rounded-3xl border border-border bg-card p-6 shadow-soft transition hover:-translate-y-1 hover:shadow-lift"
+            >
+              <span className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+                <ServiceIcon name={s.icon} className="size-6" aria-hidden />
+              </span>
+              <h3 className="font-bold">{s.name} در {nc.name}</h3>
+              <p className="text-base leading-relaxed text-muted-foreground">
+                {s.description}
+              </p>
+              <span className="mt-auto inline-flex items-center gap-1 text-sm font-bold text-accent">
+                جزئیات و تماس <ArrowLeft className="size-4" aria-hidden />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </Section>
 
       <CTABanner
         title={`${ls.h1} — اعزام شبانه‌روزی به ${c.name}`}

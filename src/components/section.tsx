@@ -48,7 +48,7 @@ export function SectionHeading({
       {eyebrow && (
         <p className="mb-2 text-sm font-bold text-accent">{eyebrow}</p>
       )}
-      <h2 className="text-3xl font-extrabold leading-tight text-foreground sm:text-4xl">
+      <h2 className="text-2xl font-extrabold leading-tight text-foreground sm:text-3xl">
         {title}
       </h2>
       {subtitle && (

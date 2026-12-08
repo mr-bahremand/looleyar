@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Menu, Phone, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Menu, X } from "lucide-react";
 import { site } from "@/lib/site";
 import { Button } from "@/components/ui/button";
+import { CallButton } from "@/components/ui/call-button";
 import { cn } from "@/lib/utils";
+import type { MenuLink } from "@/content/types";
 
-const menu = [
+const defaultMenu: MenuLink[] = [
   { href: "/", label: "خانه" },
   { href: "/services/", label: "خدمات" },
   { href: "/cities/", label: "شهرهای تحت پوشش" },
@@ -17,9 +20,11 @@ const menu = [
   { href: "/contact/", label: "تماس با ما" },
 ];
 
-export function Navbar() {
+export function Navbar({ menuItems }: { menuItems?: MenuLink[] }) {
+  const menu = menuItems?.length ? menuItems : defaultMenu;
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -29,11 +34,24 @@ export function Navbar() {
   }, []);
 
   useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth >= 1024) setOpen(false);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
   }, [open]);
+
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return pathname.startsWith(href);
+  };
 
   return (
     <header
@@ -43,10 +61,15 @@ export function Navbar() {
       )}
     >
       <div className="container-page flex h-16 items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-2" aria-label="خانه لوله بازکنی گیلان">
-          <span className="grid size-9 place-items-center rounded-xl bg-primary text-sm font-black text-primary-foreground">
-            ل
-          </span>
+        <Link href="/" className="flex items-center gap-2" aria-label="خانه لوله یار">
+          <Image
+            src="/logo.png"
+            alt={`لوگوی ${site.name}`}
+            width={36}
+            height={36}
+            priority
+            className="size-9"
+          />
           <span className="hidden text-sm font-extrabold leading-tight sm:block">
             {site.name}
           </span>
@@ -57,7 +80,13 @@ export function Navbar() {
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-full px-4 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-secondary hover:text-foreground"
+              aria-current={isActive(item.href) ? "page" : undefined}
+              className={cn(
+                "rounded-full px-4 py-2 text-sm font-medium transition-colors hover:bg-secondary hover:text-foreground",
+                isActive(item.href)
+                  ? "bg-secondary font-bold text-foreground"
+                  : "text-foreground/80"
+              )}
             >
               {item.label}
             </Link>
@@ -65,13 +94,7 @@ export function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <a
-            href={`tel:${site.phoneTel}`}
-            className="hidden items-center gap-2 rounded-full bg-cta px-4 py-2 text-sm font-bold text-cta-foreground shadow-soft transition hover:bg-cta/90 sm:inline-flex"
-          >
-            <Phone className="size-4" aria-hidden />
-            <span dir="ltr">{site.phoneDisplay}</span>
-          </a>
+          <CallButton size="sm" className="hidden shrink-0 sm:inline-flex" />
           <Button
             variant="ghost"
             size="icon"
@@ -85,38 +108,31 @@ export function Navbar() {
         </div>
       </div>
 
-      <AnimatePresence>
-        {open && (
-          <motion.nav
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.25 }}
-            className="overflow-hidden border-t bg-background lg:hidden"
-            aria-label="ناوبری موبایل"
-          >
-            <div className="container-page flex flex-col gap-1 py-4">
-              {menu.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  className="rounded-xl px-4 py-3 text-sm font-medium hover:bg-secondary"
-                >
-                  {item.label}
-                </Link>
-              ))}
-              <a
-                href={`tel:${site.phoneTel}`}
-                className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-cta px-4 py-3 text-sm font-bold text-cta-foreground"
+        <nav
+          className={cn(
+            "grid overflow-hidden border-t bg-background lg:hidden transition-[grid-template-rows] duration-250 ease-in-out",
+            open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+          )}
+          aria-label="ناوبری موبایل"
+        >
+          <div className="min-h-0 container-page flex flex-col gap-1 py-4">
+            {menu.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setOpen(false)}
+                aria-current={isActive(item.href) ? "page" : undefined}
+                className={cn(
+                  "rounded-xl px-4 py-3 text-sm font-medium hover:bg-secondary",
+                  isActive(item.href) && "bg-secondary font-bold"
+                )}
               >
-                <Phone className="size-4" aria-hidden />
-                <span dir="ltr">{site.phoneDisplay}</span>
-              </a>
-            </div>
-          </motion.nav>
-        )}
-      </AnimatePresence>
+                {item.label}
+              </Link>
+            ))}
+            <CallButton size="lg" className="mt-2 w-full" />
+          </div>
+        </nav>
     </header>
   );
 }

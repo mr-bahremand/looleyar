@@ -6,17 +6,43 @@ import { ReviewsSection } from "@/components/sections/reviews-section";
 import { FAQSection } from "@/components/sections/faq-section";
 import { CTABanner } from "@/components/sections/cta-banner";
 import { site } from "@/lib/site";
-import { buildMetadata } from "@/lib/seo";
+import { buildMetadata, faqJsonLd } from "@/lib/seo";
+import { JsonLd } from "@/components/seo/json-ld";
 
 export const metadata: Metadata = buildMetadata({
-  title: "لوله بازکنی گیلان، تخلیه چاه و رفع گرفتگی فاضلاب",
+  title: "لوله یار | لوله بازکنی و تخلیه چاه در گیلان ۲۴ ساعته",
   description: site.description,
   path: "/",
+  absoluteTitle: true,
 });
+
+const homeFaqs = [
+  {
+    question: "چقدر طول می‌کشد تا تیم به محل برسد؟",
+    answer:
+      "در بیشتر مناطق شهری در کمتر از ۳۰ دقیقه نزدیک‌ترین تیم به محل شما اعزام می‌شود؛ در موارد اضطراری شبانه نیز اعزام سریع انجام می‌شود.",
+  },
+  {
+    question: "هزینه خدمات چگونه محاسبه می‌شود؟",
+    answer:
+      "قیمت بر اساس نوع و شدت مشکل، مدت زمان و تجهیزات موردنیاز تعیین می‌شود و قبل از شروع کار به صورت شفاف اعلام می‌گردد؛ هیچ هزینه پنهانی وجود ندارد.",
+  },
+  {
+    question: "آیا کارهای شما تضمینی است؟",
+    answer:
+      "بله؛ تمام خدمات لوله بازکنی و تخلیه چاه با ضمانت کیفیت انجام می‌شود و اگر مشکل دوباره بازگشت، بدون هزینه پیگیری می‌شود.",
+  },
+  {
+    question: "در کدام شهرها خدمت می‌دهید؟",
+    answer:
+      "به لاهیجان، لنگرود، سیاهکل، آستانه اشرفیه، رودسر و کلیه نقاط شرق گیلان به‌صورت شبانه‌روزی خدمت رسانی می‌کنیم.",
+  },
+];
 
 export default function HomePage() {
   return (
     <>
+      <JsonLd data={faqJsonLd(homeFaqs)} />
       <Hero />
       <ServicesGrid />
       <CitiesGrid />
@@ -24,28 +50,7 @@ export default function HomePage() {
       <ReviewsSection />
       <FAQSection
         title="سوالات پرتکرار درباره لوله بازکنی و تخلیه چاه"
-        faqs={[
-          {
-            question: "چقدر طول می‌کشد تا تیم به محل برسد؟",
-            answer:
-              "در بیشتر مناطق شهری در کمتر از ۳۰ دقیقه نزدیک‌ترین تیم به محل شما اعزام می‌شود؛ در موارد اضطراری شبانه نیز اعزام سریع انجام می‌شود.",
-          },
-          {
-            question: "هزینه خدمات چگونه محاسبه می‌شود؟",
-            answer:
-              "قیمت بر اساس نوع و شدت مشکل، مدت زمان و تجهیزات موردنیاز تعیین می‌شود و قبل از شروع کار به صورت شفاف اعلام می‌گردد؛ هیچ هزینه پنهانی وجود ندارد.",
-          },
-          {
-            question: "آیا کارهای شما تضمینی است؟",
-            answer:
-              "بله؛ تمام خدمات لوله بازکنی و تخلیه چاه با ضمانت کیفیت انجام می‌شود و اگر مشکل دوباره بازگشت، بدون هزینه پیگیری می‌شود.",
-          },
-          {
-            question: "در کدام شهرها خدمت می‌دهید؟",
-            answer:
-              "به رشت، لاهیجان، لنگرود، بندر انزلی، سیاهکل، آستانه اشرفیه، رودسر، فومن و حومه این شهرها به‌صورت شبانه‌روزی خدمت رسانی می‌کنیم.",
-          },
-        ]}
+        faqs={homeFaqs}
       />
       <CTABanner />
     </>

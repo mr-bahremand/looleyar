@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { services } from "@/content/services";
+import { getServices } from "@/lib/cms/content";
 import { buildMetadata } from "@/lib/seo";
 import { Section, SectionHeading } from "@/components/section";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
@@ -11,11 +11,14 @@ import { MotionReveal } from "@/components/motion/motion-reveal";
 export const metadata: Metadata = buildMetadata({
   title: "خدمات لوله بازکنی و تخلیه چاه گیلان",
   description:
-    "فهرست کامل خدمات لوله بازکنی گیلان: لوله بازکنی، تخلیه چاه، بازکردن توالت، رفع بوی بد، درآوردن اشیاء و تعمیرات. شفاف، شبانه‌روزی و تضمینی.",
+    "فهرست کامل خدمات لوله یار: لوله بازکنی، تخلیه چاه، بازکردن توالت، رفع بوی بد، درآوردن اشیاء و تعمیرات. شفاف، شبانه‌روزی و تضمینی.",
   path: "/services",
 });
 
-export default function ServicesPage() {
+export const revalidate = 3600;
+
+export default async function ServicesPage() {
+  const services = await getServices();
   return (
     <>
       <Breadcrumbs items={[{ name: "خدمات" }]} />
@@ -37,7 +40,7 @@ export default function ServicesPage() {
                 </span>
                 <div>
                   <h3 className="text-lg font-bold">{s.name}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  <p className="mt-2 text-base leading-relaxed text-muted-foreground">
                     {s.description}
                   </p>
                 </div>

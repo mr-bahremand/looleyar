@@ -1,9 +1,8 @@
 import { Check, PhoneCall, Search, Wrench } from "lucide-react";
-import { site } from "@/lib/site";
 import { toPersianDigits } from "@/lib/number";
 import { Section, SectionHeading } from "@/components/section";
 import { MotionReveal } from "@/components/motion/motion-reveal";
-import { Button } from "@/components/ui/button";
+import { CallButton } from "@/components/ui/call-button";
 
 const steps = [
   {
@@ -38,7 +37,7 @@ export function ProcessSection() {
       <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map((s, i) => (
           <MotionReveal key={i} delay={i * 0.06}>
-            <li className="relative h-full rounded-3xl border border-border bg-card p-6 shadow-soft">
+            <li className="relative h-full rounded-3xl border border-border bg-card ps-6 pt-6 pb-6 pe-12 shadow-soft">
               <span className="mb-4 grid size-12 place-items-center rounded-2xl bg-accent/10 text-accent">
                 <s.icon className="size-6" aria-hidden />
               </span>
@@ -46,7 +45,7 @@ export function ProcessSection() {
                 {toPersianDigits(i + 1)}
               </span>
               <h3 className="mb-2 font-bold">{s.title}</h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">
+              <p className="text-base leading-relaxed text-muted-foreground">
                 {s.body}
               </p>
             </li>
@@ -54,15 +53,7 @@ export function ProcessSection() {
         ))}
       </ol>
       <div className="mt-10 flex justify-center">
-        <Button
-          asChild
-          size="lg"
-          className="bg-cta text-cta-foreground hover:bg-cta/90"
-        >
-          <a href={`tel:${site.phoneTel}`}>
-            <PhoneCall aria-hidden /> شروع با یک تماس — {toPersianDigits(site.phone)}
-          </a>
-        </Button>
+        <CallButton label="شروع با یک تماس" className="w-full sm:w-auto" />
       </div>
     </Section>
   );

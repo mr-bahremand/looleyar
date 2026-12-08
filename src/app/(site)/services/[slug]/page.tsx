@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Check, Phone, ArrowLeft } from "lucide-react";
-import { services, getService } from "@/content/services";
-import { cities } from "@/content/cities";
-import { site } from "@/lib/site";
+import { Check, ArrowLeft } from "lucide-react";
+import { getCities, getServiceBySlug, getServices } from "@/lib/cms/content";
 import { toPersianDigits } from "@/lib/number";
 import { buildMetadata, breadcrumbJsonLd, faqJsonLd, serviceJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -14,16 +12,20 @@ import { FAQSection } from "@/components/sections/faq-section";
 import { CTABanner } from "@/components/sections/cta-banner";
 import { ServiceIcon } from "@/components/ui/service-icon";
 import { MotionReveal } from "@/components/motion/motion-reveal";
+import { CallButton } from "@/components/ui/call-button";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export function generateStaticParams() {
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  const services = await getServices();
   return services.map((s) => ({ slug: s.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const service = getService(slug);
+  const service = await getServiceBySlug(slug);
   if (!service) return {};
   return buildMetadata({
     title: service.seo.title,
@@ -35,11 +37,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ServicePage({ params }: Props) {
   const { slug } = await params;
-  const service = getService(slug);
+  const service = await getServiceBySlug(slug);
   if (!service) notFound();
 
   const crumbItems = { href: "/services/" };
   const items = [{ name: "خدمات", ...crumbItems }, { name: service.name }];
+
+  const displayCities = await getCities();
 
   return (
     <>
@@ -50,7 +54,7 @@ export default async function ServicePage({ params }: Props) {
           description: service.description,
           serviceType: service.name,
           path: `/services/${service.slug}`,
-          areaServed: cities.map((c) => c.name),
+          areaServed: displayCities.map((c) => c.name),
         })}
       />
       <JsonLd data={faqJsonLd(service.faqs)} />
@@ -86,16 +90,11 @@ export default async function ServicePage({ params }: Props) {
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">پوشش شهرها</dt>
-                <dd className="font-bold">{toPersianDigits(cities.length)} شهر</dd>
+                <dd className="font-bold">{toPersianDigits(displayCities.length)} شهر</dd>
               </div>
             </dl>
-            <a
-              href={`tel:${site.phoneTel}`}
-              className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-cta text-white shadow-soft transition hover:bg-cta/90"
-            >
-              <Phone aria-hidden /> تماس فوری — {site.phoneDisplay}
-            </a>
-          </aside>
+            <CallButton className="mt-5 w-full" />
+            </aside>
         </div>
       </Section>
 
@@ -106,7 +105,7 @@ export default async function ServicePage({ params }: Props) {
             <MotionReveal key={b} delay={i * 0.04}>
               <div className="flex h-full items-start gap-3 rounded-2xl border border-border bg-card p-4 shadow-soft">
                 <Check className="size-5 shrink-0 text-accent" aria-hidden />
-                <span className="text-sm font-medium leading-relaxed">{b}</span>
+                <span className="text-base font-medium leading-relaxed">{b}</span>
               </div>
             </MotionReveal>
           ))}
@@ -119,7 +118,7 @@ export default async function ServicePage({ params }: Props) {
           subtitle="برای دیدن جزئیات و قیمت‌گذاری محلی، شهر خود را انتخاب کنید."
         />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {cities.map((c) => (
+          {displayCities.map((c) => (
             <Link
               key={c.slug}
               href={`/${c.slug}/${service.slug}/`}

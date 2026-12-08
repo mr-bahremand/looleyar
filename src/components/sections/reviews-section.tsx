@@ -1,13 +1,16 @@
 import { Star } from "lucide-react";
-import { reviews } from "@/content/reviews";
-import { cities } from "@/content/cities";
+import { getCities, getReviews } from "@/lib/cms/content";
 import { Section, SectionHeading } from "@/components/section";
 import { MotionReveal } from "@/components/motion/motion-reveal";
 import { toPersianDigits } from "@/lib/number";
 import { formatFaDate } from "@/lib/datetime";
 
-export function ReviewsSection({ limit = 6 }: { limit?: number }) {
-  const items = reviews.slice(0, limit);
+export async function ReviewsSection({ limit = 6 }: { limit?: number }) {
+  const [reviews, cities] = await Promise.all([getReviews(), getCities()]);
+  const excludedSlugs: string[] = [];
+  const items = reviews
+    .filter((r) => !excludedSlugs.includes(r.citySlug))
+    .slice(0, limit);
   return (
     <Section className="bg-secondary/40">
       <SectionHeading
@@ -37,7 +40,7 @@ export function ReviewsSection({ limit = 6 }: { limit?: number }) {
                     {toPersianDigits(r.rating)}
                   </span>
                 </div>
-                <blockquote className="flex-1 text-sm leading-relaxed text-foreground/85">
+                <blockquote className="flex-1 text-base leading-relaxed text-foreground/85">
                   «{r.text}»
                 </blockquote>
                 <figcaption className="mt-4 flex items-center justify-between border-t border-dashed pt-3 text-xs text-muted-foreground">
